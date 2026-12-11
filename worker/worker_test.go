@@ -1,4 +1,3 @@
-
 package worker
 
 import (
@@ -12,7 +11,7 @@ import (
 	"go-task-platform/job"
 )
 
-const dsn = "postgres://postgres@127.0.0.1:5432/go_task_platform?sslmode=disable"
+const dsn = "postgres://postgres@127.0.0.1:5432/go_task_platform?sslmode=disable" // 暂时用同一个数据库吧。
 
 func TestWorker(t *testing.T) {
 	// Setup
@@ -29,13 +28,11 @@ func TestWorker(t *testing.T) {
 
 	// Fixtures
 	now := time.Now()
-
 	goodJob := &api.Job{
 		Type:        "good",
 		State:       api.JobAvailable,
 		AvailableAt: &now,
 	}
-
 	badJob := &api.Job{
 		Type:        "bad",
 		State:       api.JobAvailable,
@@ -46,12 +43,12 @@ func TestWorker(t *testing.T) {
 	if err := db.WithContext(ctx).Create(goodJob).Error; err != nil {
 		t.Fatal(err)
 	}
-	defer db.WithContext(context.Background()).Delete(goodJob)
+	defer db.Delete(goodJob)
 
 	if err := db.WithContext(ctx).Create(badJob).Error; err != nil {
 		t.Fatal(err)
 	}
-	defer db.WithContext(context.Background()).Delete(badJob)
+	defer db.Delete(badJob)
 
 	// Executors
 	badExecutor := func(ctx context.Context, j *api.Job) error {
@@ -66,41 +63,37 @@ func TestWorker(t *testing.T) {
 	go goodWorker.Run(ctx)
 	go badWorker.Run(ctx)
 
-	// Wait 90 seconds
-	time.Sleep(120 * time.Second)
-
-	// Stop workers
+	// Wait 30 seconds
+	time.Sleep(30 * time.Second)
+	
 	fmt.Printf("================\n")
-	fmt.Printf("worker stops here. Now let's see the results! \n")
+	fmt.Printf("30s passed! \n")
 	fmt.Printf("================\n")
-	cancel()
+	
 
 	// Results
 	var goodResult, badResult api.Job
 
-	if err := db.WithContext(context.Background()).First(&goodResult, goodJob.ID).Error; err != nil {
+	if err := db.First(&goodResult, goodJob.ID).Error; err != nil {
 		t.Fatal(err)
 	}
-
-	if err := db.WithContext(context.Background()).First(&badResult, badJob.ID).Error; err != nil {
-		t.Fatal(err)
-	}
-
-	// Print
-	fmt.Printf("Good Job: ID=%d Type=%s State=%s\n",
-		goodResult.ID, goodResult.Type, goodResult.State)
-
-	fmt.Printf("Bad Job: ID=%d Type=%s State=%s\n",
-		badResult.ID, badResult.Type, badResult.State)
-
-	// Assertions
 	if goodResult.State != api.JobCompleted {
 		t.Errorf("expected good job state %s, got %s",
 			api.JobCompleted, goodResult.State)
 	}
 
+	if err := db.First(&badResult, badJob.ID).Error; err != nil {
+		t.Fatal(err)
+	}
 	if badResult.State != api.JobDiscarded {
 		t.Errorf("expected bad job state %s, got %s",
 			api.JobDiscarded, badResult.State)
 	}
+
+
+
+
+	
+
+	
 }

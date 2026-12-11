@@ -17,7 +17,7 @@ func NewRegistry() Registry {
 
 func (r Registry) register(jobType string, executor api.Executor) {
 	if _, ok := r[jobType]; ok {
-		fmt.Print("Unsupported behavior: jobType %q existsed already!", jobType)
+		fmt.Printf("Unsupported behavior: jobType %q existsed already!", jobType)
 		return
 	}
 	r[jobType] = executor

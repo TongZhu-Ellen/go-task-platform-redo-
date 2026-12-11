@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"time"
+	"errors"
 
 	"gorm.io/gorm"
 	"go-task-platform/api"
@@ -26,6 +27,21 @@ func NewRepository(db *gorm.DB) *Repository {
 func (r *Repository) create(ctx context.Context, jobp *Job) error {
 
 	return r.db.WithContext(ctx).Create(jobp).Error
+}
+
+// 这里找不到不会err！
+func (r *Repository) getByID(ctx context.Context, id int64) (*Job, error) {
+	jobp := &Job{}
+
+	result := r.db.WithContext(ctx).First(jobp, id)
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if result.Error != nil {
+		return nil, result.Error
+	}
+
+	return jobp, nil
 }
 
 func (r *Repository) Claim(ctx context.Context, queue string) (*Job, error) {

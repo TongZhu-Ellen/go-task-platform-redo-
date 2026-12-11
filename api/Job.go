@@ -28,7 +28,8 @@ const (
 	JobDiscarded JobState = "discarded"
 )
 
-type CreateJobRequest struct {
-	Type string          `json:"type"`
-	Args json.RawMessage `json:"args"`
+type JobRequest struct {
+    Type        string          `json:"type" binding:"required"`
+    Args        json.RawMessage `json:"args"`
+    AvailableAt *time.Time      `json:"available_at"`
 }
